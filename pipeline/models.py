@@ -51,7 +51,7 @@ class PipelineExecutionLog(models.Model):
     class Meta:
         ordering = ['-started_at']
         verbose_name = 'Pipeline Execution Log'
-        verbose_name_plural = 'Pileline Execution Logs'
+        verbose_name_plural = 'Pipeline Execution Logs'
 
     def __str__(self):
         return f"Pipeline {self.task_id} - {self.status}"
