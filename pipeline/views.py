@@ -78,3 +78,69 @@ class CryptoViewSet(viewsets.ReadOnlyModelViewSet):
             'count': len(serializer.data),
             'results': serializer.data
         })
+
+
+class PipelineExecutionLogViewSet(viewsets.ReadOnlyModelViewSet):
+    """
+    ViewSet for viewing pipeline logs.
+    Useful for monitorung and debugging pipeline runs.
+    """   
+    queryset = PipelineExecutionLog.objects.all()
+    serializer_class = PipelineExecutionLogSerializer
+    filterset_class = PipelineExecutionLogFilter
+
+    @action(detail=False, models=['get'])
+    def recent(self, request):
+        """Get the 10 most recent pipeline executions."""
+        recent_logs = self.queryset[:10]
+        serializer = self.get_serializer(recent_logs, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, models=['get'])
+    def stats(self, request):
+        """Get pipeline execution statistics."""
+        total_runs = PipelineExecutionLog.objects.count()
+        successful_runs = PipelineExecutionLog.objects.filter(status='success').count()
+        failed_runs = PipelineExecutionLog.objects.filter(status='failed').count()
+        running_runs = PipelineExecutionLog.objects.filter(status='running').count()
+
+        return Response({
+            'total_runs': total_runs,
+            'successful_runs': successful_runs,
+            'failed_runs': failed_runs,
+            'running_runs': running_runs,
+            'suucess_rate': f"{(successful_runs / total_runs * 100):.2f}%" if total_runs > 0 else "0%"
+        })
+
+
+class PipelineTriggerViewSet(viewsets.ViewSet):
+    """
+    ViewSet for triggering pipeline execution.
+    """
+
+    @action(detail=False, methods=['get'])
+    def trigger(self, request):
+        """
+        Trigger the data pipeline to run the background.
+        Returns the task ID for tracking.
+        """
+        try:
+            # Create execution log
+            task = fetch_and_clean_crypto_data.delay()
+
+            log = PipelineExecutionLog.objects.create(
+                task_id=task.id,
+                status='running'
+            )
+
+            return Response({
+                'message': 'Pipeline triggered successfully',
+                'task_id': task.id,
+                'status': 'running'
+            }, status=status.HTTP_202_ACCEPTED)
+
+        except Exception as e:
+            return Response({
+                'error': 'Failed to trigger pipeline',
+                'details': str(e)
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
