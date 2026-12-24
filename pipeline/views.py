@@ -18,7 +18,8 @@ from .tasks import fetch_and_clean_crypto_data
 
 
 
-class CryptoViewSet(viewsets.ReadOnlyModelViewSet):
+
+class CryptoPriceViewSet(viewsets.ReadOnlyModelViewSet):
     """
     ViewSet for viewing cryptocurrency price data.
 
